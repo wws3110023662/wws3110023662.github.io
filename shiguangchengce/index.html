@@ -1,0 +1,159 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>拾光成册 · 星轨相册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050e22;color:#ffe7b6;font-family:"Songti SC",SimSun,"Noto Serif CJK SC",serif;overflow:hidden}button,label{cursor:pointer;font:inherit;color:inherit;background:none;border:0;padding:0}button:hover,label:hover{color:white;filter:brightness(1.18)}canvas,main,section{position:absolute;inset:0;width:100%;height:100%}#dust{pointer-events:none;z-index:3}section{z-index:4}[hidden]{display:none!important}header{position:absolute;top:4%;left:4%;right:4%;display:flex;align-items:center;gap:14px;z-index:5}header b{font-weight:400;letter-spacing:4px;margin-right:auto}header button,.round{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffdea652;background:#06112455}svg{display:block}main,section,dialog[open]{display:flex;flex-direction:column;align-items:center;justify-content:center}main{perspective:1300px;transition:opacity .7s}#book{width:min(34vh,59vw,335px);aspect-ratio:.735;position:relative;transform:rotateZ(-7deg) rotateY(-16deg) rotateX(9deg);transform-style:preserve-3d;transition:transform 1.3s;box-shadow:0 36px 45px #000b,0 0 90px #83caff40;border-radius:9px;background:#16344e}
+.paper,#cover,.inside{position:absolute;inset:0;border-radius:10px 5px 5px 10px}.paper{inset:1% 1% 1% 2%;background:linear-gradient(90deg,#987343,#fff2cd 7%,#efcf95);box-shadow:1px 2px #926735,2px 4px #ffedc4,3px 6px #bb9766,4px 8px #f2dca7,5px 10px #81633f,6px 12px #122e45;display:grid;place-items:center;color:#fff;font-size:72px;text-shadow:0 0 20px orange}
+#cover{transform-origin:left;transition:transform 1.35s ease-in-out;transform-style:preserve-3d;background:linear-gradient(90deg,#061426,#385465 3%,#0e2132 6%,#071426 7%,transparent 10%),radial-gradient(ellipse at 65% 35%,#235270,#102d48 63%,#07182b);box-shadow:inset 0 0 3px #ffe4a7,0 3px 6px #0008}
+#cover svg{height:100%;width:100%;backface-visibility:hidden}.inside{transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;background:linear-gradient(90deg,#ebca91,#fff3d6 60%,#b79865);border:5px solid #143248;outline:1px solid #af905d;outline-offset:-15px}
+#book:after{content:"";position:absolute;top:98%;right:17%;width:9%;height:15%;background:linear-gradient(90deg,#862f34,#cf5746,#86262d);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);transform:translateZ(-1px)}
+.open #book{transform:translateX(25%) rotateX(31deg) scale(.72)}.open #cover{transform:rotateY(-177deg)}#hint{position:absolute;top:83%;letter-spacing:5px;font-size:15px;text-shadow:0 1px 6px #000;transition:.4s}#hint:before,#hint:after{content:"✧";padding:0 16px}.open #hint,.gone{opacity:0;pointer-events:none}section{transition:.6s}h1{position:absolute;top:12%;font-weight:400;letter-spacing:.32em;font-size:clamp(24px,4vh,42px)}.album{position:absolute;transform:translate(-50%,-50%);transition:opacity .7s,scale .6s;letter-spacing:2px}.album img{display:block;width:min(16vw,21vh);aspect-ratio:.78;object-fit:cover;border:5px solid #f8e4bd;border-left:10px solid #b58a57;border-radius:5px;box-shadow:3px 4px #796047,5px 7px #ffe2ae,0 18px 35px #000a;margin-bottom:19px}.album small{display:block;margin-bottom:6px;letter-spacing:3px;font-family:Georgia}.album:hover img{transform:translateY(-6px)}#again{position:absolute;bottom:6%;letter-spacing:3px}
+dialog{background:#0b1b30;color:#ffe6b5;border:1px solid #c1a57466;border-radius:10px;width:min(800px,94vw);padding:22px;gap:16px}dialog::backdrop{background:#020611db;backdrop-filter:blur(9px)}#photo{width:100%;height:55vh;object-fit:contain;background:#051122}nav{display:flex;align-items:center;gap:16px;width:100%;justify-content:center}#close{position:absolute;right:14px;top:12px}label{border-bottom:1px solid;padding-bottom:3px}#note{font-size:12px;color:#bfcee0}
+@media(max-width:680px){.album img{width:min(29vw,14vh);margin-bottom:11px}.album{font-size:14px}h1{top:9%}header{top:2%}#again{bottom:3%}dialog{padding:16px}#photo{height:47vh}nav{gap:10px}}
+.album:only-of-type img,#hall .album img{width:min(35vw,27vh,270px);aspect-ratio:2/3}
+.album small{font-size:18px}#photo{touch-action:pan-y;height:62dvh}dialog{width:min(94vw,1100px)}@media(max-height:520px){#photo{height:45dvh}dialog{gap:7px;padding:10px}h1{top:5%;margin:0}#again{bottom:2%}}
+</style><link rel="stylesheet" href="orbit.css">
+<canvas id="sky"></canvas><canvas id="weather" aria-hidden="true"></canvas>
+<header><svg width="32" height="32" viewBox="0 0 32 32" stroke="currentColor" fill="none"><path d="M2 9Q8 8 16 14Q24 8 30 9V25Q23 24 16 29Q9 24 2 25ZM16 14V29"/><path fill="currentColor" d="M16 0L17 5L21 6L17 7L16 12L15 7L11 6L15 5Z"/></svg><b>星轨相册</b><button id="music" aria-label="开关音乐"><svg width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M6 16V5L17 2V14M6 8L17 5"/><ellipse cx="4" cy="16" rx="2.5" ry="2"/><ellipse cx="15" cy="14" rx="2.5" ry="2"/><path id="mute" d="M1 1L20 20"/></svg></button><button id="full" aria-label="全屏"><svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg></button></header>
+<main id="intro"><button id="book" aria-label="翻开拾光成册"><span class="paper">✦</span><span id="cover">
+<svg viewBox="0 0 300 408" fill="none" stroke="#e7bd77">
+<defs><linearGradient id="gold" x2=".8" y2="1"><stop stop-color="#c8914c"/><stop offset=".5" stop-color="#fff2be"/><stop offset="1" stop-color="#dda653"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".68" numOctaves="3"/></filter></defs>
+<rect width="300" height="408" filter="url(#grain)" opacity=".14"/><path d="M13 6V402M19 5V403M2 30H20M2 34H20M2 374H20M2 378H20"/>
+<rect x="32" y="13" width="255" height="382" rx="2"/><path d="M57 18H262Q263 38 282 38V370Q262 370 262 390H57Q57 370 37 370V38Q57 38 57 18Z" stroke-width=".7"/>
+<g transform="translate(159 131)" stroke="url(#gold)">
+<circle r="84" stroke-dasharray="1 5"/><circle r="74" stroke-width=".6"/><circle r="70" stroke-dasharray="18 4 2 4"/><ellipse rx="103" ry="28" transform="rotate(-32)" stroke-width=".8"/>
+<path fill="url(#gold)" d="M0 -96L6 -12L36 -36L12 -6L88 0L12 6L36 36L6 12L0 96L-6 12L-36 36L-12 6L-88 0L-12 -6L-36 -36L-6 -12Z"/><path d="M0 -70L0 70M-60 0H60" stroke="#805e32"/><circle r="7" fill="#fff5cb"/><circle cx="81" cy="-54" r="4" fill="#ffdf99"/><g id="foil"/></g>
+<g fill="url(#gold)" stroke="none" text-anchor="middle"><text x="161" y="268" font-size="37" letter-spacing="6">拾光成册</text><text x="160" y="295" font-family="Georgia" font-size="10" letter-spacing="3">MOMENTS IN LIGHT</text></g>
+<path d="M38 362L72 342L92 351L131 329L150 344L186 316L226 351L247 340L282 361M38 371L104 347L137 363L186 321L173 345L200 337L234 363L266 352M66 373L131 353L160 369L210 343L256 372M100 378L166 360L219 378" stroke-width=".9"/></svg><span class="inside"></span></span></button><button id="hint">轻触书封，伴乐翻阅</button></main>
+<section id="hall" class="gone" inert><h1>拾光成册</h1><button id="again">↶　回到封面</button></section><canvas id="dust"></canvas>
+<dialog id="viewer"><span id="title"></span><button class="round" id="close" aria-label="关闭">×</button><img id="photo" alt="相册照片"><nav><button class="round" id="prev" aria-label="上一张">‹</button><select aria-label="跳转照片" id="count" style="background:#0b1b30;color:inherit;border:0;font:inherit"></select><button class="round" id="next" aria-label="下一张">›</button><label>＋ 添加照片<input type="file" accept="image/*" multiple hidden id="pick"></label></nav><span id="note">另加的照片仅保存在当前浏览器</span></dialog>
+<dialog id="spread" aria-labelledby="chapter">
+<canvas id="night"></canvas><span id="chapter"></span><button class="round" id="exitBook" aria-label="返回拾光成册">×</button>
+<div id="stage">
+<div id="volume"><svg viewBox="0 0 800 192" aria-hidden="true">
+<defs>
+<linearGradient id="ivory"><stop stop-color="#cda669"/><stop offset=".05" stop-color="#f7e0af"/><stop offset=".43" stop-color="#fff4d7"/><stop offset=".88" stop-color="#ffedbf"/><stop offset="1" stop-color="#94612f"/></linearGradient>
+<g id="leaf">
+<path d="M400 50L100 30L5 165L355 182Q385 195 400 191" fill="#17324b" stroke="#daa852" stroke-width="3"/>
+<path d="M400 54L101 32L18 158Q260 134 400 185" fill="#9e713c" stroke="#f4ce8c" stroke-width="3"/>
+<path id="sheet" d="M400 39Q325 -6 107 26L23 133Q285 91 400 163Z" fill="url(#ivory)" stroke="#c29961" stroke-width="1.5"/>
+<use href="#sheet" y="17"/><use href="#sheet" y="13"/><use href="#sheet" y="9"/><use href="#sheet" y="5"/><use href="#sheet"/>
+<path d="M376 47Q290 9 122 33L60 117Q263 88 376 141Z" stroke="#b5894a" fill="none"/>
+<path d="M351 58Q280 25 136 45M349 67Q275 33 128 54M348 77Q265 42 120 64M347 87Q265 52 112 74M345 97Q256 62 104 84M343 107Q250 72 96 94" fill="none" stroke="#b78d52" opacity=".39" stroke-dasharray="15 3 8 3 19 3"/>
+</g></defs>
+<use class="unfoldLeft" href="#leaf"/><use href="#leaf" transform="translate(800 0) scale(-1 1)"/>
+<path d="M400 161Q432 137 465 135L497 190L475 184L463 192L444 149Z" fill="#a74935"/>
+</svg></div>
+<div id="orbit"><div id="track"></div></div></div>
+<nav><button class="round" id="backOne" aria-label="上一张">‹</button><div id="meter"><span id="indexText" aria-live="polite"></span><small>左右滑动 · 点击看大图</small></div><button class="round" id="forwardOne" aria-label="下一张">›</button></nav>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),C=$('sky').getContext('2d'),D=$('dust').getContext('2d'),tau=2*Math.PI;
+let w,h,seed=7,rand=()=> (seed=seed*16807%2147483647)/2147483647;
+for(let i=0;i<72;i++){let a=rand()*tau,r=31+rand()*65;$('foil').innerHTML+='<circle cx="'+Math.cos(a)*r+'" cy="'+Math.sin(a)*r+'" r="'+rand()+'" fill="#fff2af" stroke="none"/>'}
+function dot(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill()}
+function glow(c,x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,'transparent');dot(c,x,y,r,g)}
+function star(c,x,y,r){glow(c,x,y,5*r,'#ffb74299');c.fillStyle='#fff7d4';c.beginPath();for(let i=0;i<8;i++){let a=i*tau/8,l=i%2?r*.21:r;c.lineTo(x+l*Math.cos(a),y+1.35*l*Math.sin(a))}c.fill()}
+function landscape(c,W,H,k){
+let colors=[['#020717','#10294f','#627ea4','#0b2440'],['#6c8fae','#fecfc9','#fff0c9','#674e67'],['#074687','#4dcad8','#fff6be','#115372'],['#672d54','#ff9566','#ffe69c','#6e303a'],['#243569','#95b8e4','#ffe2ce','#344769']][k],g=c.createLinearGradient(0,0,0,H);
+[0,.52,.72,.76,1].forEach((p,i)=>g.addColorStop(p,colors[i]||colors[0]));c.fillStyle=g;c.fillRect(0,0,W,H);
+if(!k){c.globalCompositeOperation='lighter';for(let i=0;i<2600;i++){let x=rand()*W,y=H*(.61-.46*x/W+(rand()+rand()+rand()-1.5)*.22);glow(c,x,y,rand()*H*.065,'#5482c709')}for(let i=0;i<2400;i++)dot(c,rand()*W,rand()*H*.72,rand()**4*1.2+.18,'rgba(216,235,255,'+rand()+')');c.globalCompositeOperation='source-over'}
+else{let x=W*(.25+rand()*.5);glow(c,x,H*.37,H*.28,'#fff4b5');dot(c,x,H*.37,H*.073,'#fff9da')}
+for(let j=0;j<5;j++){let y=0;c.beginPath();c.moveTo(0,H*.755);for(let i=0;i<=W;i++){y=.97*y+rand()-.5;let a=i/W,b=.5+.24*Math.cos(a*6.28)+.16*Math.sin(a*21+j*4)+.08*Math.sin(a*47+j)+.04*Math.sin(a*91+j);c.lineTo(i,H*(.732-(.25-j*.042)*b+y*.004-rand()*.004))}c.lineTo(W,H*.755);c.fillStyle=k?colors[3]:['#344e74','#223c61','#112947','#091a33','#041024'][j];c.globalAlpha=k?.33+j*.15:1;c.fill()}c.globalAlpha=1;
+for(let i=0;i<2300;i++){let p=rand(),x=rand()*W;c.fillStyle='rgba(255,229,181,'+rand()*(.04+.26*Math.exp(-Math.abs(x/W-.5)*12))+')';c.fillRect(x,H*(.756+p*.244),rand()*W*.046,1)}
+if(!k)for(let i=0;i<180;i++){let x=rand()*W;dot(c,x,H*(.746-rand()*.009),rand()*1.4,'#ffdc98');glow(c,x,H*.75,7,'#ffaa433d')}
+}
+const albums=[{name:'秋日书页',date:'11.14',id:'1114-new',count:18,cover:5},{name:'山间冬阳',date:'11.28',id:'1128',count:8,cover:4}].map(({name,date,id,count,cover},i)=>{
+const base=Array.from({length:count},(_,k)=>id+'/'+(k+1)+'.webp');
+let el=document.createElement('button');el.className='album gone';el.innerHTML='<img alt=""><small>'+date+'</small>'+name;
+el.firstChild.src=base[cover-1];$('hall').append(el);
+el.onclick=()=>{beginMusic();openAlbum(i)};
+return {el,base,name:date+' · '+name,id,photos:[]}})
+let current=0,page=0,db;
+function refresh(i){let a=albums[i];if(current===i){if($('viewer').open)show();else if(spread.open)buildRing()}}
+let req=indexedDB.open('starfolio',1);req.onupgradeneeded=()=>req.result.createObjectStore('photos');req.onsuccess=()=>{db=req.result;albums.forEach((a,i)=>{let q=db.transaction('photos').objectStore('photos').get(a.id);q.onsuccess=()=>{if(q.result){a.photos=q.result;refresh(i)}}})}
+function show(step=0){let a=albums[current],photos=a.base.concat(a.photos);page=(page+step+photos.length)%photos.length;$('title').textContent=a.name;$('photo').src=photos[page];let menu=$('count');if(menu.length!==photos.length)menu.replaceChildren(...photos.map((_,i)=>new Option((i+1)+' / '+photos.length,i)));menu.value=page;menu.onchange=()=>{page=Number(menu.value);show()}}
+$('close').onclick=()=>$('viewer').close();$('prev').onclick=()=>show(-1);$('next').onclick=()=>show(1);onkeydown=e=>{if($('viewer').open&&['ArrowLeft','ArrowRight'].includes(e.key))show(e.key==='ArrowLeft'?-1:1)}
+$('pick').onchange=async e=>{let i=current,a=albums[i],files=[...e.target.files];e.target.value='';let saved=[],note=$('note');note.textContent='正在整理照片…';for(let f of files)try{let img=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(1,1800/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();saved.push(c.toDataURL('image/jpeg',.9))}catch{}if(!saved.length){note.textContent='无法读取，请选择 JPG 或 PNG 图片';return}if(i===current)page=a.base.length+a.photos.length;a.photos.push(...saved);refresh(i);note.textContent='照片仅在本次打开时可见';if(db){let tx=db.transaction('photos','readwrite');tx.objectStore('photos').put(a.photos,a.id);tx.oncomplete=()=>note.textContent='已保存到当前浏览器，清除网站数据会删除照片'}}
+const air=$('weather').getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)');
+let lastWeather=-1;
+function weather(t){
+ if(calm.matches){if(lastWeather!==-2)air.clearRect(0,0,w,h);lastWeather=-2;return}
+ if(t-lastWeather<.033)return;
+ lastWeather=t;
+ air.clearRect(0,0,w,h);
+ air.globalCompositeOperation='lighter';
+ const sin=Math.sin,cos=Math.cos;
+ // Moving veils of light above the ridge
+ for(let i=0;i<3;i++){
+  const y=h*(.27+.07*sin(t*.23+i)),x=w*(.5+.24*cos(t*.14+i*2));
+  air.save();air.translate(x,y);air.rotate(-.23+.09*sin(t*.16+i));air.scale(w*.68,h*(.09+.045*sin(t*.25+i)));
+  glow(air,0,0,1,['#46cbe43d','#9972fe35','#66b2fb42'][i]);air.restore()
+ }
+ for(let i=0;i<90;i++){
+  let x=w*((i*.61803+t*.009)%1),y=h*(.28+.14*sin(x/w*5+t*.3)+.08*cos(i*79+t*.2));
+  dot(air,x,y,1+sin(i+t), 'rgba(169,224,255,'+(.22+.2*cos(t+i))+')')
+ }
+ // Staggered shooting stars
+ let cycle=Math.floor((t+5)/6.5),u=((t+5)%6.5)/1.65;
+ if(u<1){
+  let x=w*(.56+.34*sin(cycle*7.9)-.42*u),y=h*(.035+.12*(1+cos(cycle*3))+.24*u);
+  let dx=w*.14,dy=h*.08,g=air.createLinearGradient(x,y,x+dx,y-dy);
+  g.addColorStop(0,'#fff6dc');g.addColorStop(1,'#80ceff00');
+  air.globalAlpha=sin(Math.PI*u);air.strokeStyle=g;air.lineWidth=1.6;air.beginPath();air.moveTo(x,y);air.lineTo(x+dx,y-dy);air.stroke();star(air,x,y,3.6);air.globalAlpha=1
+ }
+ // Broken reflections of the shore lights
+ for(let i=0;i<820;i++){
+  let p=(i*.618034+t*.035)%1,phase=i*67.3+t*(1.3+p*1.5);
+  let x=w*((i*.41421)%1+.012*sin(phase)),y=h*(.757+p*.242);
+  let light=Math.pow(.5+.5*cos(phase),3)*(.12+.43*Math.pow(cos(x/w*14),8));
+  air.globalAlpha=light*sin(p*Math.PI);
+  air.fillStyle=i%3?'#74cfff':'#ffd98e';
+  air.fillRect(x,y,(.002+p*.025)*w*(1+.5*sin(i)),.65+p*.85)
+ }
+ air.globalAlpha=1;
+}
+let start=null,stars=[],mobile;
+function position(t){if(albums.length<=2)return [w*(.06+.88*t),h*(.52-.065*Math.sin(t*tau))];return mobile?[w*(.5-.252*Math.cos((t-.125)*Math.PI*4)),h*(.36+.35*Math.min(1,Math.max(0,(t-.375)*4)))]:[w*t,h*(.52-.055*Math.sin(t*tau*2))]}
+onresize=()=>{w=innerWidth;h=innerHeight;mobile=w<=680;seed=51;for(let c of [C,D]){let s=Math.min(devicePixelRatio,2);c.canvas.width=w*s;c.canvas.height=h*s;c.setTransform(s,0,0,s,0,0)}landscape(C,w,h,0);air.canvas.width=w;air.canvas.height=h;stars=Array.from({length:110},()=>[rand()*w,rand()*h*.7,rand()*3+.4]);albums.forEach((a,i)=>{let [x,y]=position((i+.5)/albums.length);a.el.style.left=x+'px';a.el.style.top=y+'px'})};onresize();
+function frame(now){requestAnimationFrame(frame);D.clearRect(0,0,w,h);let s=now/1000;weather(s);for(let [x,y,r] of stars){D.globalAlpha=.55+.44*Math.sin(x+s*1.6);star(D,x,y,r)}D.globalAlpha=1;
+let elapsed=start===null?0:(now-start)/1000;
+if(elapsed<2){D.globalAlpha=Math.min(1,2-elapsed);for(let i=0;i<1100;i++){let a=i*2.4+s*.065,r=Math.min(w*.39,h*.68),b=Math.sin(i*17)*Math.cos(i*21),x=w*.5+Math.cos(a)*r*(1+b*.065),y=h*(.5+.143*Math.sin(a)-.162*Math.cos(a)+b*.031);if(Math.sin(a)<0&&Math.abs(x-w*.5)<Math.min(h*.2,w*.33))continue;dot(D,x,y,.3+i%6*.18,i%4?'#ffe2a396':'#fff4cd');if(i%157===0)star(D,x,y,5)}D.globalAlpha=1}
+if(elapsed<.85)return;
+let p=Math.min(1,(elapsed-.85)/1.15),t=Math.min(1,Math.max(0,(elapsed-2)/3.6));
+function path(u){let [x,y]=position(0);return [w*.5+(x-w*.5)*u,h*.5+(y-h*.5)*u-h*.32*Math.sin(Math.PI*u)]}
+D.shadowColor='#ffbc4c';D.shadowBlur=9;D.strokeStyle='#ffe8ac';D.lineWidth=1.8;D.beginPath();if(p<1){for(let i=Math.max(0,p-.32);i<p;i+=.008)D.lineTo(...path(i))}else{for(let i=0;i<t;i+=.002)D.lineTo(...position(i))}D.stroke();D.shadowBlur=0;
+let [x,y]=p<1?path(p):position(t);star(D,x,y,16+3*Math.sin(s*5));for(let j=0;j<95;j++){let q=j/95,[X,Y]=p<1?path(Math.max(0,p-q*.22)):position(Math.max(0,t-q*.1));dot(D,X+q*Math.cos(j)*24,Y+q*Math.sin(j*22+s)*31,1.8-q,'#ffe5a3')}
+if(elapsed>=2){$('hall').classList.remove('gone');$('hall').inert=false;albums.forEach((a,i)=>{if(t>=(i+.5)/albums.length){a.el.classList.remove('gone');a.el.inert=false}})}}
+requestAnimationFrame(frame)
+$('hint').onclick=$('book').onclick=()=>{if(start!==null)return;beginMusic();start=performance.now();$('intro').classList.add('open');$('intro').inert=true;setTimeout(()=>$('intro').classList.add('gone'),1200)}
+$('again').onclick=()=>{start=null;$('hall').classList.add('gone');$('hall').inert=true;albums.forEach(a=>{a.el.classList.add('gone');a.el.inert=true});$('intro').className='';$('intro').inert=false}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(!document.fullscreenEnabled)$('full').hidden=true;
+const score = new Audio('light.mp3');
+score.loop=true; score.volume=.65;
+let quiet=false;
+const switches=[$('music')];
+for(const id of ['spread','viewer']){
+ const toggle=$('music').cloneNode(true);
+ toggle.removeAttribute('id');toggle.querySelector('#mute').removeAttribute('id');
+ toggle.className='round soundtrack';$(id).append(toggle);switches.push(toggle)
+}
+function syncMusic(){
+ for(const toggle of switches){
+  toggle.querySelector('path:last-child').style.display=score.paused?'':'none';
+  toggle.setAttribute('aria-pressed',String(!score.paused));
+  toggle.title=score.paused?'播放音乐':'暂停音乐';
+  toggle.setAttribute('aria-label',toggle.title)
+ }
+}
+function beginMusic(){
+ if(!quiet&&score.paused)score.play().catch(syncMusic)
+}
+score.onplaying=score.onpause=score.onerror=syncMusic;
+for(const toggle of switches)toggle.onclick=()=>{
+ quiet=!score.paused;
+ if(quiet)score.pause();else beginMusic()
+};
+syncMusic();
+let finger;
+$('photo').ontouchstart=e=>finger=e.touches[0].clientX;
+$('photo').ontouchend=e=>{let d=e.changedTouches[0].clientX-finger;if(Math.abs(d)>45)show(d<0?1:-1)};
+</script><script src="orbit.js"></script></html>
