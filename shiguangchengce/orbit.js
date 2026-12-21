@@ -22,13 +22,13 @@ function buildRing(){
 }
 function paint(){
  if(!spread.open)return;
- let W=stage.clientWidth,H=stage.clientHeight,N=cards.length,R=Math.min(W*.354,H*.64),Y=H*(W<H?.225:.172);
+ let W=stage.clientWidth,H=stage.clientHeight,N=cards.length,R=Math.min(W*.378,H*.69),Y=H*(W<H?.19:.15);
  unit=Math.min(W*.215,H*.34);$('track').style.width=2*R+'px';$('track').style.height=2*Y+'px';
  cards.forEach((b,i)=>{
  let d=i-angle;d-=N*Math.round(d/N);let dist=Math.abs(d);
  b.hidden=dist>=4.5;if(b.hidden)return;
  let t=d*Math.PI/4,z=(1+Math.cos(t))/2,im=b.firstChild,ratio=im.naturalWidth/im.naturalHeight||.667;
- let height=Math.min(H*.445,W*.65,W*.65/ratio),scale=.42+.58*z**4;
+ let height=Math.min(H*.57,W*.84,W*.81/ratio),scale=.37+.63*z**5;
  let x=R*Math.sin(t),y=Y*Math.cos(t);
  b.style.width=height*ratio+'px';b.style.height=height+'px';
  b.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) perspective(850px) rotateY('+(-Math.sin(t)*32)+'deg) rotateZ('+(Math.sin(t)*7)+'deg) scale('+scale+')';

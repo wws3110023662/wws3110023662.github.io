@@ -36,3 +36,17 @@
 #spread .soundtrack{top:4%;left:4%}
 .soundtrack[aria-pressed=true],#music[aria-pressed=true]{border-color:#f8d799;box-shadow:0 0 14px #ffdb815c}
 @media(max-width:370px){#chapter{font-size:16px}#chapter:before,#chapter:after{margin:0 .4em}}
+#book{width:min(39vh,65vw,385px);box-shadow:0 36px 55px #000b,0 0 80px #699ceb55}
+#cover:after{backface-visibility:hidden}
+#cover:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 36%,#ffedb52e 48%,#fff8de55 50%,transparent 62%);background-size:300% 100%;background-position:100% 0;animation:gild 8s 1.4s infinite;pointer-events:none}
+@keyframes gild{0%{background-size:300% 100%;background-position:100% 0}42%,100%{background-position:0 0}}
+#hint{top:86%}
+#hall .album img{width:min(39vw,30vh,310px);outline:1px solid #ffe5aaab;outline-offset:-12px}
+#orbit .print,#track{top:38%}
+#volume{width:min(97vw,96dvh);bottom:-1%}
+#spread[open] .turning{transform-origin:400px 90px;animation:openLeft 1.1s .13s both}
+#spread[open] .second{animation-delay:.29s}
+#spread[open] #orbit{animation-delay:.56s}
+#viewer #photo{height:72dvh}
+@media(max-height:650px){#viewer #photo{height:53dvh}#hint{top:90%}}
+@media(prefers-reduced-motion:reduce){#cover:after,#spread[open] .turning{animation:none}}
