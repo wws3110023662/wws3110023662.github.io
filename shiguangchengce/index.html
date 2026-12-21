@@ -10,6 +10,19 @@ dialog{background:#0b1b30;color:#ffe6b5;border:1px solid #c1a57466;border-radius
 @media(max-width:680px){.album img{width:min(29vw,14vh);margin-bottom:11px}.album{font-size:14px}h1{top:9%}header{top:2%}#again{bottom:3%}dialog{padding:16px}#photo{height:47vh}nav{gap:10px}}
 .album:only-of-type img,#hall .album img{width:min(35vw,27vh,270px);aspect-ratio:2/3}
 .album small{font-size:18px}#photo{touch-action:pan-y;height:62dvh}dialog{width:min(94vw,1100px)}@media(max-height:520px){#photo{height:45dvh}dialog{gap:7px;padding:10px}h1{top:5%;margin:0}#again{bottom:2%}}
+#hall{inset:11dvh 0 0;height:89dvh;touch-action:none;user-select:none;cursor:grab}
+#hall.dragging,#hall.dragging *{cursor:grabbing}
+#hall h1{top:0;margin:0;font-size:clamp(21px,3.7dvh,39px);text-shadow:0 0 20px #ffdb8599}
+#hall .album{margin-top:-11dvh;will-change:transform;text-shadow:0 2px 6px #020817;transition:opacity .65s}
+#hall .album img{width:min(43vw,27dvh,320px);pointer-events:none;margin:0 auto 12px;box-shadow:1px 2px #c19358,3px 3px #ffedcb,5px 5px #956231,7px 7px #ffe6ba,9px 9px #182537,0 16px 34px #000b,0 0 36px #ffc67455}
+#hall .album small{font-size:clamp(22px,3.4dvh,36px);margin-bottom:2px}
+#dates{display:flex;gap:26px;align-items:center;position:absolute;bottom:11.8%;z-index:100}
+#dates button{font:18px Georgia,serif;letter-spacing:2px;color:#c6d9f2;padding:10px 5px;position:relative}
+#dates button[aria-pressed=true]{color:#ffdc98;text-shadow:0 0 14px #ffb438}
+#dates button[aria-pressed=true]:after{content:"";position:absolute;bottom:0;left:46%;width:6px;height:6px;background:#ffd891;transform:rotate(45deg);box-shadow:0 0 12px #ffcb63}
+#gesture{position:absolute;bottom:7.5%;letter-spacing:3px;font-size:14px;color:#e4efff}
+#hall #again{bottom:2%;font-size:14px;z-index:100}
+@media(max-height:550px){#hall h1,#gesture{display:none}#dates{bottom:1%}#hall #again{left:4%;bottom:4%}#hall .album img{width:min(38vw,26dvh);margin-bottom:5px}#hall .album small{font-size:18px}}
 </style><link rel="stylesheet" href="orbit.css?v=2">
 <canvas id="sky"></canvas><canvas id="weather" aria-hidden="true"></canvas>
 <header><svg width="32" height="32" viewBox="0 0 32 32" stroke="currentColor" fill="none"><path d="M2 9Q8 8 16 14Q24 8 30 9V25Q23 24 16 29Q9 24 2 25ZM16 14V29"/><path fill="currentColor" d="M16 0L17 5L21 6L17 7L16 12L15 7L11 6L15 5Z"/></svg><b>星轨相册</b><button id="music" aria-label="开关音乐"><svg width="21" height="21" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M6 16V5L17 2V14M6 8L17 5"/><ellipse cx="4" cy="16" rx="2.5" ry="2"/><ellipse cx="15" cy="14" rx="2.5" ry="2"/><path id="mute" d="M1 1L20 20"/></svg></button><button id="full" aria-label="全屏"><svg width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M1 6V1H6M12 1H17V6M17 12V17H12M6 17H1V12"/></svg></button></header>
@@ -41,7 +54,7 @@ dialog{background:#0b1b30;color:#ffe6b5;border:1px solid #c1a57466;border-radius
 <g transform="translate(160 374)"><use href="#sprig"/><use href="#sprig" transform="scale(-1 1)"/><use href="#gem" transform="translate(0 -23) scale(1.6)"/></g>
 <g fill="url(#gold)" stroke="none" text-anchor="middle"><text x="161" y="278" font-size="37" letter-spacing="6">拾光成册</text><text x="160" y="305" font-family="Georgia" font-size="10" letter-spacing="3">MOMENTS IN LIGHT</text></g>
 <use href="#gem" x="50" y="58"/><use href="#gem" x="270" y="58"/></svg><span class="inside"></span></span></button><button id="hint">轻触书封，伴乐翻阅</button></main>
-<section id="hall" class="gone" inert><h1>拾光成册</h1><button id="again">↶　回到封面</button></section><canvas id="dust"></canvas>
+<section id="hall" class="gone" inert><h1>拾光成册</h1><div id="dates"></div><span id="gesture">滑动切换 · 轻触翻阅</span><button id="again">↶　回到封面</button></section><canvas id="dust"></canvas>
 <dialog id="viewer"><span id="title"></span><button class="round" id="close" aria-label="关闭">×</button><img id="photo" alt="相册照片"><nav><button class="round" id="prev" aria-label="上一张">‹</button><select aria-label="跳转照片" id="count" style="background:#0b1b30;color:inherit;border:0;font:inherit"></select><button class="round" id="next" aria-label="下一张">›</button><label>＋ 添加照片<input type="file" accept="image/*" multiple hidden id="pick"></label></nav><span id="note">另加的照片仅保存在当前浏览器</span></dialog>
 <dialog id="spread" aria-labelledby="chapter">
 <canvas id="night"></canvas><span id="chapter"></span><button class="round" id="exitBook" aria-label="返回拾光成册">×</button>
@@ -96,7 +109,7 @@ const albums=[{name:'秋日书页',date:'11.14',id:'1114-new',count:18,cover:5},
 const base=Array.from({length:count},(_,k)=>id+'/'+(k+1)+'.webp');
 let el=document.createElement('button');el.className='album gone';el.innerHTML='<img alt=""><small>'+date+'</small>'+name;
 el.firstChild.src=base[cover-1];$('hall').append(el);
-el.onclick=()=>{beginMusic();openAlbum(i)};
+
 return {el,base,name:date+' · '+name,id,photos:[]}})
 let current=0,page=0,db;
 function refresh(i){let a=albums[i];if(current===i){if($('viewer').open)show();else if(spread.open)buildRing()}}
@@ -143,17 +156,110 @@ function weather(t){
  air.globalAlpha=1;
 }
 let start=null,stars=[],mobile;
-function position(t){if(albums.length<=2)return [w*(.06+.88*t),h*(.52-.065*Math.sin(t*tau))];return mobile?[w*(.5-.252*Math.cos((t-.125)*Math.PI*4)),h*(.36+.35*Math.min(1,Math.max(0,(t-.375)*4)))]:[w*t,h*(.52-.055*Math.sin(t*tau*2))]}
-onresize=()=>{w=innerWidth;h=innerHeight;mobile=w<=680;seed=51;for(let c of [C,D]){let s=Math.min(devicePixelRatio,2);c.canvas.width=w*s;c.canvas.height=h*s;c.setTransform(s,0,0,s,0,0)}landscape(C,w,h,0);air.canvas.width=w;air.canvas.height=h;stars=Array.from({length:110},()=>[rand()*w,rand()*h*.7,rand()*3+.4]);albums.forEach((a,i)=>{let [x,y]=position((i+.5)/albums.length);a.el.style.left=x+'px';a.el.style.top=y+'px'})};onresize();
+const hall=$('hall'),dates=$('dates');
+let phase=0,dest=0,spin=null,grab=null,suppress=0,lastRoll=-1000;
+function orbitPoint(a){
+ const rx=Math.min(w*.389,h*.695),ry=h*(w<h?.138:.105);
+ return [w*.5+rx*Math.sin(a),h*.46+ry*Math.cos(a)-rx*.078*Math.sin(a)]
+}
+function dateLayout(){
+ const n=albums.length,active=((Math.round(phase)%n)+n)%n;
+ albums.forEach(({el},i)=>{
+  const angle=(i-phase)*tau/n-.61,depth=(1+Math.cos(angle))/2;
+  const [x,y]=orbitPoint(angle),size=.61+.42*depth;
+  el.style.left=x+'px';el.style.top=y+'px';
+  el.style.transform='translate(-50%,-50%) perspective(1050px) rotateY('+(-Math.sin(angle)*28)+'deg) rotateZ('+(Math.sin(angle)*3)+'deg) scale('+size+')';
+  el.style.zIndex=String(Math.round(depth*80)+1);
+  el.style.filter='brightness('+(.74+.3*depth)+')';
+  dates.children[i].setAttribute('aria-pressed',String(active===i))
+ })
+}
+function rotateDates(to){
+ dest=to;
+ if(calm.matches){phase=dest;spin=null;dateLayout();return}
+ spin={from:phase,time:performance.now()}
+}
+albums.forEach(({el,name},i)=>{
+ const tab=document.createElement('button');tab.textContent=name.split(' ')[0];tab.setAttribute('aria-label','转到'+name);
+ tab.onclick=()=>{const d=i-phase;rotateDates(i-albums.length*Math.round(d/albums.length))};dates.append(tab);
+ el.firstChild.draggable=false;
+ el.onclick=e=>{
+  if(e.detail&&performance.now()<suppress)return;
+  spin=null;phase=dest=i;dateLayout();beginMusic();openAlbum(i)
+ }
+});
+hall.onpointerdown=e=>{
+ if(!e.isPrimary||e.button!==0||e.target.closest('#dates,#again'))return;
+ suppress=0;spin=null;grab={x:e.clientX,y:e.clientY,phase,id:e.pointerId,moved:false}
+};
+hall.onpointermove=e=>{
+ if(!grab||grab.id!==e.pointerId)return;
+ const dx=e.clientX-grab.x,dy=e.clientY-grab.y;
+ if(!grab.moved&&Math.hypot(dx,dy)<7)return;
+ if(!grab.moved){hall.setPointerCapture(e.pointerId);grab.moved=true;hall.classList.add('dragging')}
+ phase=grab.phase-(Math.abs(dx)>=Math.abs(dy)?dx:dy)/Math.min(w*.55,h*.64);
+ dateLayout()
+};
+function settleDate(e){
+ if(!grab||grab.id!==e.pointerId)return;
+ let d=phase-grab.phase,target=Math.round(phase);
+ if(grab.moved){suppress=performance.now()+350;if(Math.abs(d)>.12&&Math.abs(d)<.5)target=Math.round(grab.phase)+Math.sign(d)}
+ grab=null;hall.classList.remove('dragging');rotateDates(target)
+}
+hall.onpointerup=hall.onpointercancel=hall.onlostpointercapture=settleDate;
+hall.onwheel=e=>{
+ e.preventDefault();let now=performance.now(),v=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+ if(!grab&&Math.abs(v)>3&&now-lastRoll>620){lastRoll=now;rotateDates(dest+Math.sign(v))}
+};
+window.addEventListener('keydown',e=>{
+ if(hall.inert||$('spread').open||$('viewer').open||grab||e.repeat)return;
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();rotateDates(dest+(e.key==='ArrowRight'?1:-1))}
+});
+function constellation(now,s){
+ if(spin){
+  let k=Math.min(1,Math.max(0,(now-spin.time)/660));
+  phase=spin.from+(dest-spin.from)*(.5-.5*Math.cos(k*Math.PI));dateLayout();
+  if(k>=1)spin=null
+ }
+ D.save();D.translate(w/2,h*.46);D.transform(1,-.078,0,1,0,0);
+ let rx=Math.min(w*.389,h*.695),ry=h*(w<h?.138:.105);
+ for(let k=0;k<3;k++){
+  D.beginPath();D.ellipse(0,0,rx*(1+k*.043),ry*(1+k*.11),0,0,tau);
+  D.strokeStyle=['#ffdb90bf','#b6e0ff61','#ffd89355'][k];D.lineWidth=k?1:1.4;D.setLineDash(k===2?[2,7]:[]);D.stroke()
+ }
+ D.restore();
+ const t=calm.matches?0:s;
+ for(let k=0;k<15;k++){
+  let [x,y]=orbitPoint(k*tau/15-phase*.48);star(D,x,y,2.3+1.25*Math.sin(k+t*2))
+ }
+ const head=t*.48-phase*.72+1.4;
+ D.save();D.globalCompositeOperation='lighter';
+ for(let i=64;i>0;i--){
+  let u=i/64,[x,y]=orbitPoint(head+u*1.18),[xx,yy]=orbitPoint(head+(i-1)*1.18/64);
+  D.globalAlpha=(1-u)**1.5;D.beginPath();D.moveTo(x,y);D.lineTo(xx,yy);
+  D.lineWidth=14-10*u;D.strokeStyle='#579eff42';D.stroke();D.lineWidth=4-3*u;D.strokeStyle='#bcf3ff';D.stroke();
+  dot(D,x+Math.sin(18*i+t)*u*26,y+Math.cos(i*4+t)*u*29,1.6,'#ffe4aa')
+ }
+ D.globalAlpha=1;let [cx,cy]=orbitPoint(head);glow(D,cx,cy,32,'#80daff');star(D,cx,cy,9);D.restore();
+ if(!calm.matches){
+  let q=(s%8)/2.7;
+  if(q<1){
+   let x=w*(1.14-1.35*q),y=h*(.03+.32*q),len=Math.min(280,w*.39);
+   D.save();D.translate(x,y);D.rotate(-Math.atan2(.32*h,1.35*w));D.globalAlpha=Math.sin(q*Math.PI);
+   let g=D.createLinearGradient(0,0,len,0);g.addColorStop(0,'#fffbd8');g.addColorStop(.25,'#8ce2ff99');g.addColorStop(1,'#69aeff00');
+   D.fillStyle=g;D.beginPath();D.moveTo(0,-2);D.lineTo(len,-9);D.lineTo(len,9);D.lineTo(0,2);D.fill();
+   for(let j=1;j<42;j++)dot(D,len*j/42,Math.sin(j*13+s)*j*.28,1.2,g);
+   glow(D,0,0,24,'#9ee6ff');star(D,0,0,6);D.restore()
+  }
+ }
+}
+onresize=()=>{w=innerWidth;h=innerHeight;mobile=w<=680;seed=51;for(let c of [C,D]){let s=Math.min(devicePixelRatio,2);c.canvas.width=w*s;c.canvas.height=h*s;c.setTransform(s,0,0,s,0,0)}landscape(C,w,h,0);air.canvas.width=w;air.canvas.height=h;stars=Array.from({length:110},()=>[rand()*w,rand()*h*.7,rand()*3+.4]);dateLayout()};onresize();
 function frame(now){requestAnimationFrame(frame);D.clearRect(0,0,w,h);let s=now/1000;weather(s);for(let [x,y,r] of stars){D.globalAlpha=.55+.44*Math.sin(x+s*1.6);star(D,x,y,r)}D.globalAlpha=1;
 let elapsed=start===null?0:(now-start)/1000;
 if(elapsed<2){D.globalAlpha=Math.min(1,2-elapsed);for(let i=0;i<1100;i++){let a=i*2.4+s*.065,r=Math.min(w*.39,h*.68),b=Math.sin(i*17)*Math.cos(i*21),x=w*.5+Math.cos(a)*r*(1+b*.065),y=h*(.5+.143*Math.sin(a)-.162*Math.cos(a)+b*.031);if(Math.sin(a)<0&&Math.abs(x-w*.5)<Math.min(h*.2,w*.33))continue;dot(D,x,y,.3+i%6*.18,i%4?'#ffe2a396':'#fff4cd');if(i%157===0)star(D,x,y,5)}D.globalAlpha=1}
-if(elapsed<.85)return;
-let p=Math.min(1,(elapsed-.85)/1.15),t=Math.min(1,Math.max(0,(elapsed-2)/3.6));
-function path(u){let [x,y]=position(0);return [w*.5+(x-w*.5)*u,h*.5+(y-h*.5)*u-h*.32*Math.sin(Math.PI*u)]}
-D.shadowColor='#ffbc4c';D.shadowBlur=9;D.strokeStyle='#ffe8ac';D.lineWidth=1.8;D.beginPath();if(p<1){for(let i=Math.max(0,p-.32);i<p;i+=.008)D.lineTo(...path(i))}else{for(let i=0;i<t;i+=.002)D.lineTo(...position(i))}D.stroke();D.shadowBlur=0;
-let [x,y]=p<1?path(p):position(t);star(D,x,y,16+3*Math.sin(s*5));for(let j=0;j<95;j++){let q=j/95,[X,Y]=p<1?path(Math.max(0,p-q*.22)):position(Math.max(0,t-q*.1));dot(D,X+q*Math.cos(j)*24,Y+q*Math.sin(j*22+s)*31,1.8-q,'#ffe5a3')}
-if(elapsed>=2){$('hall').classList.remove('gone');$('hall').inert=false;albums.forEach((a,i)=>{if(t>=(i+.5)/albums.length){a.el.classList.remove('gone');a.el.inert=false}})}}
+if(elapsed<1.28)return;
+if(hall.inert){hall.classList.remove('gone');hall.inert=false;albums.forEach(a=>{a.el.classList.remove('gone');a.el.inert=false})}
+if(!$('spread').open){D.globalAlpha=Math.min(1,(elapsed-1.28)*1.6);constellation(now,s);D.globalAlpha=1}}
 requestAnimationFrame(frame)
 $('hint').onclick=$('book').onclick=()=>{if(start!==null)return;beginMusic();start=performance.now();$('intro').classList.add('open');$('intro').inert=true;setTimeout(()=>$('intro').classList.add('gone'),1200)}
 $('again').onclick=()=>{start=null;$('hall').classList.add('gone');$('hall').inert=true;albums.forEach(a=>{a.el.classList.add('gone');a.el.inert=true});$('intro').className='';$('intro').inert=false}
