@@ -1,12 +1,14 @@
 const spread=$('spread'),stage=$('stage'),orbit=$('orbit');
 let cards=[],angle=0,goal=0,anim,drag,unit;
-for(let i=0;i<46;i++){
- let s=document.createElement('i');s.className='spark';s.textContent='✦';
- s.style.cssText='left:'+(35+Math.random()*30)+'%;--wind:'+(Math.random()*64-32)+'vw;font-size:'+(5+Math.random()*11)+'px;animation-delay:-'+Math.random()*4+'s';
- stage.insertBefore(s,orbit)
+function season(i){
+ spread.className=i?'winter':'autumn';
+ $('season').replaceChildren(...Array.from({length:i?54:14},()=>{
+ const flake=document.createElement('i'),size=(i?1.2:7)+Math.random()*(i?3:10);
+ flake.style.cssText='left:'+Math.random()*100+'%;width:'+size+'px;height:'+size+'px;--duration:'+(9+Math.random()*16)+'s;animation-delay:-'+Math.random()*25+'s';return flake
+ }))
 }
 function openAlbum(i){
- current=i;page=angle=goal=0;drag=null;cancelAnimationFrame(anim);
+ season(i);current=i;page=angle=goal=0;drag=null;cancelAnimationFrame(anim);
  $('chapter').textContent=albums[i].name;spread.showModal();buildRing();drawNight()
 }
 function drawNight(){
@@ -32,10 +34,11 @@ function paint(){
  let x=R*Math.sin(t),y=Y*Math.cos(t);
  b.style.width=height*ratio+'px';b.style.height=height+'px';
  b.style.transform='translate(-50%,-50%) translate('+x+'px,'+y+'px) perspective(850px) rotateY('+(-Math.sin(t)*32)+'deg) rotateZ('+(Math.sin(t)*7)+'deg) scale('+scale+')';
- b.style.zIndex=Math.round(z*100)+1;b.style.opacity=(.72+.28*z)*(N>8?Math.min(1,4.5-dist):1);
+ b.style.filter='blur('+((1-z)**2*3)+'px)';b.style.zIndex=Math.round(z*100)+1;b.style.opacity=(.72+.28*z)*(N>8?Math.min(1,4.5-dist):1);
  b.classList.toggle('front',dist<.5);b.tabIndex=dist<.5?0:-1
  });
  let num=((Math.round(angle)%N)+N)%N+1;
+ if(!drag&&Math.abs(angle-Math.round(angle))<.001){let src=cards[num-1].firstChild.src;if($('tint').dataset.key!==current+'-'+num){$('tint').dataset.key=current+'-'+num;$('tint').style.setProperty('--tone','url("'+src+'")')}seenPhoto(current,num-1);}
  $('indexText').textContent=String(num).padStart(2,'0')+'  /  '+String(N).padStart(2,'0')
 }
 function turn(to){
@@ -64,3 +67,55 @@ stage.onpointerup=e=>{if(drag?.id!==e.pointerId)return;let g=drag;drag=null;
 stage.onpointercancel=()=>{drag=null;turn(Math.round(angle))};
 let wheelTime=0;stage.onwheel=e=>{e.preventDefault();if(performance.now()-wheelTime>300){wheelTime=performance.now();turn(goal+Math.sign(Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY))}};
 addEventListener('resize',()=>{if(spread.open){drawNight();paint()}});
+let paperAudio;
+function rustle(){
+ if(quiet)return;
+ try{
+  const ac=paperAudio??=new AudioContext();ac.resume();
+  const len=Math.round(ac.sampleRate*.68),buf=ac.createBuffer(1,len,ac.sampleRate),samples=buf.getChannelData(0);
+  for(let i=0;i<len;i++){let t=i/len;samples[i]=(Math.random()*2-1)*(.14*Math.exp(-90*(t-.33)**2)+.061*Math.exp(-280*(t-.55)**2)+.045*Math.exp(-430*(t-.74)**2))}
+  const src=ac.createBufferSource(),bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=800;bp.frequency.exponentialRampToValueAtTime(3600,ac.currentTime+.32);bp.frequency.exponentialRampToValueAtTime(460,ac.currentTime+.66);src.buffer=buf;src.connect(bp).connect(ac.destination);src.start()
+ }catch{}
+}
+const viewed=new Set(),ending=$('ending'),memKey='beyond-lens-v1';
+let completed=false,shown=false,delay,letterFrame;
+try{JSON.parse(localStorage.getItem(memKey)||'[]').forEach(x=>viewed.add(x));shown=localStorage.getItem(memKey+'-shown')==='1'}catch{}
+function seenPhoto(i,k){
+ if(!albums[i].base[k])return;
+ const key=albums[i].id+'/'+k;
+ if(!viewed.has(key)){
+  viewed.add(key);try{localStorage.setItem(memKey,JSON.stringify([...viewed]))}catch{}
+ }
+ checkEnd()
+}
+function checkEnd(){
+ completed=albums.every(a=>a.base.every((_,k)=>viewed.has(a.id+'/'+k)));
+ $('future').classList.toggle('lit',completed);
+ if(completed&&!shown&&!delay&&!ending.open){
+  delay=setTimeout(()=>{delay=null;if(!shown)messagePage()},2400)
+ }
+}
+function messagePage(){
+ if(ending.open)return;
+ if(completed){shown=true;try{localStorage.setItem(memKey+'-shown','1')}catch{}}
+ $('line').textContent=completed?'关于你的故事，\n我的相机里，还有很多空白页。':'下一页，\n留给下一次见面。';
+ ending.showModal();
+ const c=$('letters'),ctx=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
+ if(calm.matches)return;
+ const lines=$('line').textContent.split('\n'),style=getComputedStyle($('line'));
+ ctx.font=style.fontSize+' '+style.fontFamily;ctx.letterSpacing=style.letterSpacing;ctx.textAlign='center';ctx.textBaseline='middle';
+ lines.forEach((l,i)=>ctx.fillText(l,W/2,H/2+(i-.5)*parseFloat(style.lineHeight)));
+ let points=[],pixels=ctx.getImageData(0,0,W,H).data;
+ for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if(pixels[4*(y*W+x)+3]>60)points.push([x,y,Math.random()*W,Math.random()*H]);
+ const time=performance.now();
+ function gather(t){
+  let r=Math.min(1,(t-time)/2300),f=(1-Math.min(1,r*1.36))**3;
+  ctx.clearRect(0,0,W,H);ctx.globalAlpha=Math.min(.8,3*(1-r));
+  for(const [x,y,u,v] of points)dot(ctx,x+(u-x)*f,y+(v-y)*f,.93,'#ffdfae');
+  if(r<1)letterFrame=requestAnimationFrame(gather)
+ }
+ letterFrame=requestAnimationFrame(gather)
+}
+$('future').onclick=messagePage;$('returnHall').onclick=()=>ending.close();
+ending.onclose=()=>cancelAnimationFrame(letterFrame);
+checkEnd()
