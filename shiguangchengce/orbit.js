@@ -78,27 +78,62 @@ function rustle(){
  }catch{}
 }
 const viewed=new Set(),ending=$('ending'),memKey='beyond-lens-v1';
-let completed=false,shown=false,delay,letterFrame;
-try{JSON.parse(localStorage.getItem(memKey)||'[]').forEach(x=>viewed.add(x));shown=localStorage.getItem(memKey+'-shown')==='1'}catch{}
+const unlocked=new Set(),queue=[];
+let completed=false,delay,letterFrame,advance,part=-1;
+try{JSON.parse(localStorage.getItem(memKey)||'[]').forEach(x=>viewed.add(x))}catch{}
+const finished=i=>albums[i].base.every((_,k)=>viewed.has(albums[i].id+'/'+k));
+const previous=albums.map((_,i)=>finished(i)),thisVisit=new Set();
+function statusGifts(){
+ completed=albums.every((_,i)=>finished(i));
+ $('future').classList.toggle('lit',completed);
+ $('future').querySelector('span').textContent=completed?'重看终章':'未完待续';
+ $('souvenir').hidden=!finished(current);
+ $('souvenir').previousElementSibling.hidden=finished(current)
+}
 function seenPhoto(i,k){
  if(!albums[i].base[k])return;
- const key=albums[i].id+'/'+k;
+ let key=albums[i].id+'/'+k;
  if(!viewed.has(key)){
   viewed.add(key);try{localStorage.setItem(memKey,JSON.stringify([...viewed]))}catch{}
  }
- checkEnd()
-}
-function checkEnd(){
- completed=albums.every(a=>a.base.every((_,k)=>viewed.has(a.id+'/'+k)));
- $('future').classList.toggle('lit',completed);
- if(completed&&!shown&&!delay&&!ending.open){
-  delay=setTimeout(()=>{delay=null;if(!shown)messagePage()},2400)
+ statusGifts();
+ thisVisit.add(key);
+ if(finished(i)&&!unlocked.has(i)&&(!previous[i]||albums[i].base.every((_,k)=>thisVisit.has(albums[i].id+'/'+k)))){
+  unlocked.add(i);
+  queue.push(i);
+  if(completed&&!unlocked.has(2)&&(!previous.every(Boolean)||albums.every((_,j)=>unlocked.has(j)))){unlocked.add(2);queue.push(2)}
+  scheduleGift()
  }
 }
-function messagePage(){
+function scheduleGift(){
+ if(delay||ending.open||!queue.length)return;
+ delay=setTimeout(()=>{
+  delay=null;
+  if(document.hidden||drag||ending.open){scheduleGift();return}
+  messagePage(queue.shift())
+ },1550)
+}
+const notes=[
+ ['11.14　秋日来信','那天的秋天，\n被你夹进了书里。'],
+ ['11.28　冬日序章','山风有点冷，\n好在，阳光刚好落在你身上。'],
+ ['镜头之外','关于你的故事，\n我的相机里，还有很多空白页。'],
+ ['未完待续','下一页，\n留给下一次见面。']
+];
+function messagePage(n){
  if(ending.open)return;
- if(completed){shown=true;try{localStorage.setItem(memKey+'-shown','1')}catch{}}
- $('line').textContent=completed?'关于你的故事，\n我的相机里，还有很多空白页。':'下一页，\n留给下一次见面。';
+ part=n;ending.dataset.part=n;
+ $('postmark').textContent=notes[n][0];$('line').textContent=notes[n][1];
+ const scene=$('postcard');scene.replaceChildren();
+ if(n<2){
+  let im=new Image();im.src=albums[n].base[n?3:0];im.alt='';scene.append(im)
+ }
+ for(let k=0;k<(n===0?16:68);k++){
+  let mote=document.createElement('i'),size=n===0?10+Math.random()*14:1+Math.random()*3;
+  mote.style.cssText='left:'+Math.random()*100+'%;width:'+size+'px;height:'+size+'px;--time:'+(6+Math.random()*10)+'s;animation-delay:-'+Math.random()*16+'s';scene.append(mote)
+ }
+ const next=queue[0]===2&&n<2;
+ $('returnHall').textContent=next?'翻开终章':'继续翻阅';
+ if(next)advance=setTimeout(()=>{if(ending.open&&part===n)ending.close()},6800);
  ending.showModal();
  const c=$('letters'),ctx=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;
  if(calm.matches)return;
@@ -116,6 +151,48 @@ function messagePage(){
  }
  letterFrame=requestAnimationFrame(gather)
 }
-$('future').onclick=messagePage;$('returnHall').onclick=()=>ending.close();
-ending.onclose=()=>cancelAnimationFrame(letterFrame);
-checkEnd()
+
+$('future').onclick=()=>{if(queue.length)messagePage(queue.shift());else messagePage(completed?2:3)};
+$('souvenir').onclick=()=>{if(queue[0]===current)queue.shift();messagePage(current)};
+$('returnHall').onclick=()=>ending.close();
+ending.onclose=()=>{
+ clearTimeout(advance);cancelAnimationFrame(letterFrame);
+ if(queue[0]===2&&part<2){queue.shift();messagePage(2)}else scheduleGift()
+};
+statusGifts();
+const butterfly=$('morpho'),skyTrail=$('flight');
+let flying,landing,trailTimer;
+function flutter(path,ms,finish){
+ clearInterval(trailTimer);flying?.cancel();butterfly.classList.remove('rest');
+ if(calm.matches||!butterfly.animate)return;
+ flying=butterfly.animate(path.map(([x,y,r,z,opacity=1])=>({
+  transform:'translate('+x+'px,'+y+'px) translate(-50%,-50%) rotate('+r+'deg) scale('+z+')',opacity
+ })),{duration:ms,fill:'forwards',easing:'ease-in-out'});
+ trailTimer=setInterval(()=>{
+  const b=butterfly.getBoundingClientRect(),point=document.createElement('i');
+  point.style.left=b.left+b.width/2+(Math.random()-.5)*13+'px';
+  point.style.top=b.top+b.height/2+'px';skyTrail.append(point);
+  point.animate([{opacity:.85},{opacity:0,transform:'translate('+((Math.random()-.5)*30)+'px,32px) scale(.2)'}],850).onfinish=()=>point.remove()
+ },45);
+ flying.onfinish=()=>{clearInterval(trailTimer);finish?.()}
+}
+function arrive(){
+ const W=innerWidth,H=innerHeight;
+ const aim=$('cover').getBoundingClientRect(),x=aim.left+aim.width*.79,y=aim.top+aim.height*.22;
+ const path=[];
+ for(let i=0;i<=80;i++){
+  const u=i/80,v=1-u;
+  path.push([x*u+(-85)*v+W*.31*Math.sin(Math.PI*u),H*.71*v+y*u-H*.175*Math.sin(u*Math.PI*3)*v-H*.115*Math.sin(u*Math.PI),45+Math.sin(u*10)*34-66*u,.88+.32*Math.sin(u*5.3)])
+ }
+ flutter(path,3650,()=>butterfly.classList.add('rest'))
+}
+function enterBook(){
+ const b=butterfly.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+ const W=innerWidth,H=innerHeight;
+ flutter([[x,y,-16,.65],[x-W*.05,y-H*.09,-48,.97],[W*.46,H*.28,-92,1.08],[W*.40,H*.40,-185,.7],[W*.5,H*.49,-220,.18,.7],[W*.52,H*.49,-245,.02,0]],1250)
+}
+$('book').addEventListener('click',enterBook);
+$('hint').addEventListener('click',enterBook);
+$('again').addEventListener('click',()=>{clearTimeout(landing);landing=setTimeout(()=>{if(start===null)arrive()},1350)});
+addEventListener('resize',()=>{if(start===null){clearTimeout(landing);landing=setTimeout(()=>{if(start===null)arrive()},320)}});
+arrive()
