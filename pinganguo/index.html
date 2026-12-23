@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#06170f">
+<title>平安夜的礼物 · 苹果慕斯</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#04150d;color:#ffedc9;font-family:"Songti SC","STSong","SimSun",serif}
+main{height:100vh;height:100dvh;position:relative;overflow:hidden;isolation:isolate;text-align:center;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.scene,.scene:after,canvas,#veil{position:absolute;inset:0;pointer-events:none}
+.scene{opacity:0;background:var(--photo) center/cover;transition:opacity .65s ease}
+.scene:before{content:'';position:absolute;inset:0;backdrop-filter:blur(28px) brightness(.48)}
+.scene img{position:absolute;top:46%;left:50%;width:min(206vw,max(100vw,151dvh));height:min(116vw,89dvh);transform:translate(-50%,-50%);mask-image:linear-gradient(transparent,#000 10%,#000 88%,transparent 100%);object-fit:fill}
+.scene:after{content:'';background:linear-gradient(#01100896,transparent 32%,transparent 70%,#010b0777 84%,#010b07de)}
+.scene.active{opacity:1}
+@media(min-aspect-ratio:19/10){.scene img{width:168dvh;mask-image:radial-gradient(ellipse 64% 65%,black 59%,transparent)}}
+@media(max-aspect-ratio:3/4){.scene img{top:50%}.scene:after{background:linear-gradient(#03170ee0,transparent 36%,transparent 66%,#021209e6 90%)}}
+#veil{background:radial-gradient(ellipse at 50% 54%,#fff4ca,#eba44366 38%,#190e0200 75%);opacity:0}
+.flash{animation:flash 1.3s both}@keyframes flash{0%,100%{opacity:0}35%{opacity:.95}}
+canvas{width:100%;height:100%}
+header{position:absolute;top:5.2%;width:100%;pointer-events:none;text-shadow:0 2px 14px #03130d;transition:.4s}
+small{display:flex;align-items:center;justify-content:center;gap:15px;font:italic clamp(17px,2.7dvh,30px) Georgia,serif;letter-spacing:.045em;color:#edcb91}
+small:before,small:after{content:'';height:1px;width:clamp(35px,5vw,78px);background:linear-gradient(90deg,transparent,#edcb91)}
+small:after{transform:scaleX(-1)}
+h1{font-weight:400;font-size:min(5.9dvh,9vw);letter-spacing:.14em;margin:1.1dvh 0 0 .14em;line-height:1.3}
+button{color:inherit;background:transparent;border:0;cursor:pointer;font:inherit;padding:0}
+button:focus-visible{outline:2px solid #ffd899;outline-offset:6px}
+#gift{position:absolute;inset:24% 23% 18%;width:54%;touch-action:none}
+#sound{position:absolute;top:max(24px,4%);right:4%;border:1px solid #efd69e66;background:#071b1266;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:3px}
+i{width:2px;height:15px;background:currentColor;transform:scaleY(.3);border-radius:2px}
+i:nth-child(even){height:23px;animation-delay:-.4s!important}i:nth-child(3){animation-delay:-.7s!important}
+.on i{animation:wave .85s infinite alternate ease-in-out}
+@keyframes wave{to{transform:scaleY(1)}}
+footer{position:absolute;bottom:max(4%,env(safe-area-inset-bottom));width:100%;transition:.4s;pointer-events:none}
+#action{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:13px;padding:0 34px;height:clamp(46px,6.5dvh,62px);font-size:18px;letter-spacing:.15em;background:linear-gradient(115deg,#d6aa63,#fff0c8 42%,#e9bf7c);color:#361b0e;border-radius:50px;box-shadow:inset 0 0 0 1px #fff1c8,0 3px 24px #0006;transition:.3s}
+#action:hover{filter:brightness(1.1);transform:translateY(-2px)}
+svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linejoin:round;stroke-linecap:round}
+#hint{margin:0 auto 1.5dvh;font-size:clamp(16px,2.1dvh,22px);letter-spacing:.1em;text-shadow:0 1px 6px black,0 2px 10px black}
+.busy header,.busy footer{opacity:0;translate:0 5px}
+@media(max-aspect-ratio:3/4){header{top:11%}footer{bottom:9%}#sound{top:3%;right:5%;width:40px;height:40px}#gift{inset:24% 5% 21%;width:90%}#hint{margin-bottom:2.4dvh}}
+@media(max-height:500px){header{top:3%}footer{bottom:2%}#action{height:36px;font-size:16px}#hint{font-size:14px}}
+</style></head><body><main>
+<div class="scene active" style="--photo:url(box.webp)"><img src="box.webp" alt="烛光下系着红缎带的丝绒礼盒"></div>
+<div class="scene" style="--photo:url(hero.webp)"><img src="hero.webp" alt="金边瓷盘上的红釉苹果慕斯"></div>
+<div class="scene" style="--photo:url(cut.webp)"><img src="cut.webp" alt="切开的苹果蛋糕，露出果粒和香草慕斯"></div>
+<div id="veil"></div><canvas></canvas>
+<header><small>Merry Christmas</small><h1>平安夜的礼物</h1></header>
+<button id="gift" aria-label="拆开礼盒"></button>
+<button id="sound" aria-label="开启音乐"><i></i><i></i><i></i><i></i><i></i></button>
+<footer><p id="hint" aria-live="polite"></p><button id="action"><svg viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C1 8 6-4 12 8C18-4 23 8 12 8"/></svg><span>拆开礼物</span></button></footer>
+</main><script src="snow.js"></script></body></html>
