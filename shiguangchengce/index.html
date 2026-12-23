@@ -40,14 +40,14 @@ dialog{background:#0b1b30;color:#ffe6b5;border:1px solid #c1a57466;border-radius
 <section id="hall" class="gone" inert><h1>镜头之外</h1><div id="dates"></div><button id="future" aria-label="未完待续">✧ <span>未完待续</span></button><span id="gesture">滑动切换 · 轻触翻阅</span><button id="again">回到封面</button></section><canvas id="dust"></canvas>
 <style>
 #flight{position:fixed;inset:0;z-index:10;pointer-events:none}
-#morpho{position:absolute;width:clamp(76px,10vw,140px);aspect-ratio:1.45;left:0;top:0;perspective:260px;filter:drop-shadow(0 0 8px #86d8ff77);opacity:0}
+#morpho{position:absolute;width:clamp(76px,10vw,140px);aspect-ratio:1.45;left:0;top:0;perspective:260px;filter:drop-shadow(0 0 8px var(--halo,#86d8ff77));opacity:0}
 #morpho svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #morpho .wing{width:50%;transform-origin:right center;animation:beat .31s ease-in-out infinite alternate}
 #morpho .right{left:50%;transform-origin:left center;animation-name:otherBeat}
 #morpho.rest .wing{animation-duration:1.9s}
 @keyframes beat{from{transform:rotateY(-12deg)}to{transform:rotateY(73deg)}}
 @keyframes otherBeat{from{transform:rotateY(12deg)}to{transform:rotateY(-73deg)}}
-#flight i{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffedbd;box-shadow:0 0 6px 1px #ffd080;opacity:0}
+#flight i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--gleam,#abe7f5);box-shadow:0 0 6px 1px var(--aura,#86d8ff);opacity:0}
 #ending .scene{pointer-events:none;position:absolute;inset:0;overflow:hidden}
 #ending .scene img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;opacity:.34;animation:driftStill 14s ease-out both}
 #ending .scene:after{content:"";position:absolute;inset:0;background:linear-gradient(#080c16aa,transparent 28%,#03091594 48%,#050b17eb)}
@@ -79,6 +79,24 @@ dialog{background:#0b1b30;color:#ffe6b5;border:1px solid #c1a57466;border-radius
 <svg class="wing right" viewBox="0 0 72 100"><use href="#fore" transform="translate(72 0) scale(-1 1)"/></svg>
 <svg viewBox="0 0 144 100"><path d="M72 42Q70 29 60 23M72 42Q74 28 83 22" fill="none" stroke="#f5d599"/><ellipse cx="72" cy="54" rx="3" ry="16" fill="#142533" stroke="#f0c688"/><circle cx="72" cy="39" r="3" fill="#edcd96"/></svg>
 </div></div>
+<script>
+(()=>{
+ const flight=document.getElementById('flight');
+ const palettes=[
+  ['purple','#281637','#aa5bea','#e7baff','#603898','#211235','#d396ff'],
+  ['pink','#38162b','#ef629e','#ffcada','#a33c69','#33132b','#ff94c1'],
+  ['blue','#152337','#3998ce','#abe7f5','#285682','#122133','#86d8ff'],
+  ['gold','#39200c','#eea429','#ffea94','#a36113','#351d09','#ffcb56']
+ ];
+ const [tone,core,mid,light,edge,ink,glow]=palettes[Math.floor(Math.random()*palettes.length)];
+ flight.dataset.tone=tone;
+ flight.querySelectorAll('#sapphire stop').forEach((stop,i)=>stop.setAttribute('stop-color',[core,mid,light,edge,ink][i]));
+ flight.querySelector('#fore').setAttribute('stroke',ink);
+ flight.style.setProperty('--gleam',light);
+ flight.style.setProperty('--aura',glow);
+ flight.style.setProperty('--halo',glow+'88');
+})();
+</script>
 <dialog id="ending" aria-label="下一页"><div id="postcard" class="scene" aria-hidden="true"></div><span id="postmark"></span><canvas id="letters"></canvas><p id="line"></p><button id="returnHall">继续翻阅</button></dialog>
 <dialog id="viewer"><span id="title"></span><button class="round" id="close" aria-label="关闭">×</button><img id="photo" alt="相册照片"><nav><button class="round" id="prev" aria-label="上一张">‹</button><select aria-label="跳转照片" id="count" style="background:#0b1b30;color:inherit;border:0;font:inherit"></select><button class="round" id="next" aria-label="下一张">›</button><label>＋ 添加照片<input type="file" accept="image/*" multiple hidden id="pick"></label></nav><span id="note">另加的照片仅保存在当前浏览器</span></dialog>
 <dialog id="spread" aria-labelledby="chapter">
