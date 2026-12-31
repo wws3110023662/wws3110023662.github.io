@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a0705"><title>一滴开山海 · 盘中四境</title>
+<style>
+*{box-sizing:border-box}body{background:#090604;color:#fff2d7;margin:0;height:100dvh;overflow:hidden;display:grid;place-items:center;font-family:"Songti SC",STSong,"Noto Serif CJK SC",serif}
+main{position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9;isolation:isolate;background:#100a05}
+video,canvas,#cover,.shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.shade{background:linear-gradient(#10090655,transparent 24%,transparent 68%,#0a0604aa)}
+[hidden]{display:none!important}
+button{color:inherit;font:inherit;cursor:pointer;border:0;background:none;white-space:nowrap;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffe5a2}
+header{position:absolute;top:6%;left:5%;text-shadow:0 2px 8px #120803}
+h1{font-weight:500;letter-spacing:.14em;font-size:clamp(21px,3.6vw,58px);margin:.2em 0}
+small{font:500 clamp(9px,1vw,15px) Georgia,serif;letter-spacing:.32em;color:#f7ce8d}
+#enter{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-size:clamp(13px,1.38vw,23px);letter-spacing:.21em;background:linear-gradient(130deg,#562012,#270e08);border:1px solid #eab97a;border-radius:50px;padding:.73em 1.84em;box-shadow:0 5px 28px #14060388,inset 0 0 15px #ffd58c1f}
+#enter:before{content:"";border-left:10px solid #ffd99f;border-block:6px solid transparent}
+#spots button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);font-size:clamp(12px,1.22vw,20px);background:#120b07bd;border:1px solid #ffda97a6;border-radius:30px;letter-spacing:.16em;padding:.48em .86em;box-shadow:0 2px 12px #08030180}
+#spots button:before{content:"";display:inline-block;background:#ffeac4;border-radius:50%;width:6px;height:6px;margin:0 8px 2px 0;box-shadow:0 0 8px 3px #ffb758}
+#spots button:hover,#enter:hover{background:#782e15}
+nav{position:absolute;bottom:3%;left:5%;width:90%;display:flex;align-items:center;gap:1.6%;background:#100b09b5;backdrop-filter:blur(9px);border-radius:50px;padding:5px 12px;opacity:0;pointer-events:none;transition:.25s}
+nav.show,nav:focus-within{opacity:1;pointer-events:auto}nav button{font:14px sans-serif;height:35px}input{flex:1;min-width:10px;accent-color:#e8b879}#error{position:absolute;bottom:22%;text-align:center;width:100%;padding:10px;background:#190e08bf}
+@media(max-aspect-ratio:1/1){header{top:auto;bottom:108%;left:0;width:100%;text-align:center}h1{font-size:32px}#enter{bottom:auto;top:112%;font-size:16px}nav{bottom:auto;top:105%;left:1%;width:98%}main:fullscreen header{bottom:auto;top:5%}main:fullscreen #enter{top:auto;bottom:6%}main:fullscreen nav{top:auto;bottom:4%}}
+</style></head>
+<body><main>
+<video playsinline webkit-playsinline preload="auto" src="scene.mp4" poster="poster.jpg"></video>
+<img id="cover" src="poster.jpg" alt="青花瓷盘里的牡丹、群峰、海浪与花树">
+<canvas width="1280" height="720"></canvas>
+<div id="home"><div class="shade"></div><header><small>万 物 生 色　 ·　 盘 中 四 境</small><h1>一滴开山海</h1></header>
+<div id="spots" hidden><button style="--x:30%;--y:62%" data-time="1.63">花海</button><button style="--x:65%;--y:59%" data-time="5.12">深蓝</button><button style="--x:45%;--y:36%" data-time="10.14">青山</button><button style="--x:66%;--y:14%" data-time="14.9">花树</button></div>
+<button id="enter">入画</button></div>
+<nav hidden><button id="play">暂停</button><input type="range" min="0" max="21.16" step=".01" value="0" aria-label="进度"><button id="sound">静音</button><button id="map">四境</button><button id="full">全屏</button></nav>
+<div id="error" hidden>暂时无法播放，请刷新后重试。</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),v=$('video'),canvas=$('canvas'),g=canvas.getContext('2d'),nav=$('nav'),slider=$('input')
+const {sin,cos,PI,exp,pow}=Math,T=2*PI
+let seed=1225,random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+let dust=Array.from({length:235},()=>[random(),random(),random(),random()*T])
+let here=true,clock=0,hideTimeout,ripples=[],last=-1
+function clamp(x){return Math.min(1,Math.max(0,x))}
+function range(t,a,b){return clamp((t-a)*3)*clamp((b-t)*3)}
+function glow(x,y,r,c,alpha){
+ let h=g.createRadialGradient(x,y,0,x,y,r)
+ h.addColorStop(0,c);h.addColorStop(.22,c+'77');h.addColorStop(1,c+'00')
+ g.globalAlpha=clamp(alpha);g.fillStyle=h;g.fillRect(x-r,y-r,r*2,r*2)
+}
+function petal(x,y,r,p){
+ g.save();g.translate(x,y);g.rotate(p);g.scale(r,r*(.15+.7*Math.abs(cos(p*1.13))))
+ let h=g.createLinearGradient(-1,0,.8,.5);h.addColorStop(0,'#840717');h.addColorStop(.55,'#f23a17');h.addColorStop(1,'#ffb34f')
+ g.fillStyle=h;g.beginPath();g.moveTo(-1,0);g.bezierCurveTo(-.55,-.6,.49,-1,1,.12);g.quadraticCurveTo(0,.8,-1,0);g.fill();g.restore()
+}
+function jelly(x,y,r,t,a){
+ g.save();g.translate(x,y);g.rotate(.24*sin(t));g.scale(r,r)
+ let w=.87+.13*sin(t*4)
+ g.strokeStyle='#aeffff';g.lineWidth=.017;g.globalAlpha=a*.65
+ for(let k=-6;k<=6;k++){
+ g.beginPath();for(let j=0;j<50;j++){
+ let p=j/50;g.lineTo(k*.095*w+sin(11*p+t*3+k*.21)*(.03+.17*p)+.37*p*p,p*(1.5+.72*cos(k*6.95)))}g.stroke()}
+ let h=g.createRadialGradient(0,0,.03,0,0,1);h.addColorStop(0,'#94faff33');h.addColorStop(.7,'#3acdfd66');h.addColorStop(1,'#dcffff')
+ g.globalAlpha=a;g.fillStyle=h;g.beginPath();g.ellipse(0,0,w,1.34-w*.65,0,PI,T)
+ for(let u=1;u>=-1;u-=.03)g.lineTo(w*u,.06*sin(20*u));g.fill();g.stroke()
+ for(let i=-3;i<4;i++){g.beginPath();g.moveTo(0,-1.34+w*.65);g.quadraticCurveTo(i*.3,-.45,i*.26*w,0);g.stroke()}
+ g.restore()
+}
+function render(now){
+ requestAnimationFrame(render)
+ if(now-last<21)return;last=now
+ let t=here?now/1000:v.currentTime
+ if(!here)slider.value=t
+ g.clearRect(0,0,1280,720)
+ let sea=here?0:range(t,5.7,10.1),air=here?0:range(t,10.6,14.95),flower=here?0:range(t,1.45,5.32)+range(t,15.6,19.86)
+ g.globalCompositeOperation='lighter'
+ if(here||t<1.55||t>19.6)glow(62,9,276,'#ffbb60',.2+.07*sin(t*2))
+ if(!here&&t<1.53){
+ let q=clamp((t-.31)/1.22)
+ for(let i=0;i<125;i++){
+ let [u,h,z,p]=dust[i],x=640+cos(p)*q*(260+u*440),y=520-(400+440*z)*q+520*q*q+sin(p)*q*146
+ glow(x,y,2+6*h,'#ffb345',sin(q*PI)*.8)}
+ }
+ for(let [u,h,z,p] of dust){
+ let f=(z+t*(.04+.14*h))%1,x=(u*1380+24*sin(p+t))%1380-50,y=770-860*f
+ if(here){x=640+(u-.5)*810+41*sin(p+t);y=470-f*466}
+ let a=(.3+.26*cos(3*t+p))*sin(f*PI)
+ glow(x,y,(1+4*h*h)*(sea?1.6:1),sea?'#96faff':'#ffcb75',a*(here?.74:1))
+ }
+ if(sea){
+ for(let i=0;i<3;i++)jelly(1040-i*421+sin(i+t)*85,880-i*143-(t-6)*(162-i*12),[72,31,52][i],t+i*3,sea*.72)
+ }
+ g.globalCompositeOperation='source-over'
+ if(flower)for(let [u,h,z,p] of dust.slice(0,35)){
+ let q=(z+t*(.145+h*.081))%1
+ g.globalAlpha=flower*sin(q*PI)*.85
+ petal(640+(u-.5)*1850*(.36+q)+sin(p+t*2)*100,q*790-25,3+19*h*q,t*3+p)}
+ if(air)for(let i=0;i<11;i++){
+ let q=(t-10.6)/4.35,x=1250-q*1420+108*sin(i*9)+i*25,y=118+i*14+58*cos(i*3+q*3),r=7+7*cos(i*.44)**2
+ g.globalAlpha=air*.77;g.strokeStyle='#102328';g.lineWidth=r*.18
+ g.beginPath();g.moveTo(x-r,y-r*.55*sin(t*11+i));g.quadraticCurveTo(x-r*.4,y-r*.48,x,y);g.quadraticCurveTo(x+r*.4,y-r*.48,x+r,y-r*.55*sin(t*11+i));g.stroke()}
+ g.globalCompositeOperation='lighter'
+ for(let [x,y,start] of ripples){let q=clamp((now-start)/1200)
+ for(let i=0;i<48;i++){let a=i*2.4,d=(65+60*sin(i*18)**2)*q
+ glow(x+d*cos(a),y+d*sin(a)+65*q*q,6*(1-q)+.1,sea?'#7fffff':'#ffbe4a',1-q)}}
+ ripples=ripples.filter(r=>now-r[2]<1200)
+ g.globalAlpha=1;g.globalCompositeOperation='source-over'
+}
+function show(){
+ if(here)return
+ nav.classList.add('show');clearTimeout(hideTimeout)
+ if(!v.paused)hideTimeout=setTimeout(()=>nav.classList.remove('show'),2100)
+}
+function back(){
+ here=true;v.pause();nav.hidden=true;$('#home').hidden=false;$('#spots').hidden=false;$('#cover').hidden=false;$('#enter').textContent='再入画'
+}
+async function go(t){
+ here=false;$('#home').hidden=true;nav.hidden=false;nav.classList.remove('show');$('#error').hidden=true
+ try{v.currentTime=t;await v.play();$('#cover').hidden=true}
+ catch(e){if(e.name!=='AbortError'){back();$('#error').hidden=false}}
+}
+$('#enter').onclick=()=>go(0)
+document.querySelectorAll('[data-time]').forEach(el=>el.onclick=()=>go(+el.dataset.time))
+v.onended=back;v.onpause=()=>{$('#play').textContent='继续';show()};v.onplay=()=>$('#play').textContent='暂停'
+$('#play').onclick=()=>{if(v.paused)v.play();else v.pause();show()}
+$('#map').onclick=back
+$('#sound').onclick=e=>{v.muted=!v.muted;e.target.textContent=v.muted?'开声':'静音';show()}
+slider.oninput=()=>{v.currentTime=+slider.value;show()}
+$('#full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else if(main.requestFullscreen)await main.requestFullscreen();else v.webkitEnterFullscreen?.()}
+main.onpointermove=show
+main.onpointerdown=e=>{if(e.target.closest('button,nav'))return
+ let b=main.getBoundingClientRect()
+ ripples.push([(e.clientX-b.left)*1280/b.width,(e.clientY-b.top)*720/b.height,performance.now()])
+ show()}
+document.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();if(here)go(0);else $('#play').click()}}
+requestAnimationFrame(render)
+</script></body></html>
